@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ngu-pytorch"
+version = "0.1.0"
+description = "madVR NGU 的社区 PyTorch 实现"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "onnx>=1.16",
+    "onnxsim>=0.4.36",
+    "torch>=2.5",
+]
+
+[project.scripts]
+ngu-pytorch = "ngu_pytorch.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ngu_pytorch = ["data/*.json"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+

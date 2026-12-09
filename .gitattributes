@@ -1,0 +1,11 @@
+* text=auto eol=lf
+
+*.ax binary
+*.bin binary
+*.f16le binary
+*.f32le binary
+*.onnx binary
+*.pt binary
+*.pth binary
+*.webp binary
+
