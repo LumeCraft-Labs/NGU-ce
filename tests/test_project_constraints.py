@@ -47,6 +47,12 @@ def test_user_docs_and_python_docstrings_are_chinese() -> None:
         ROOT / "用户手册.md",
     ):
         assert len(chinese.findall(path.read_text(encoding="utf-8"))) >= 100, path
+    for path in (
+        ROOT / "docs" / "distillation.md",
+        ROOT / "docs" / "onnx.md",
+        ROOT / "docs" / "development.md",
+    ):
+        assert chinese.search(path.read_text(encoding="utf-8")), path
     for directory in ("src", "tools"):
         for path in (ROOT / directory).rglob("*.py"):
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))

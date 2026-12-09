@@ -17,7 +17,11 @@ VERIFY_CUDA = runpy.run_path(ROOT / "tests" / "verify_cuda.py")
 def test_cuda_documentation_covers_verifier() -> None:
     documentation = "\n".join(
         path.read_text(encoding="utf-8")
-        for path in (ROOT / "README.md", ROOT / "用户手册.md")
+        for path in (
+            ROOT / "README.md",
+            ROOT / "用户手册.md",
+            ROOT / "docs" / "development.md",
+        )
     )
     assert "tests/verify_cuda.py" in documentation
     assert "--quality" in documentation

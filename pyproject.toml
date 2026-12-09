@@ -15,6 +15,11 @@ dependencies = [
     "torch>=2.5",
 ]
 
+[project.optional-dependencies]
+train = [
+    "pillow>=11",
+]
+
 [project.scripts]
 ngu-pytorch = "ngu_pytorch.cli:main"
 
