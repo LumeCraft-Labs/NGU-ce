@@ -44,6 +44,7 @@ uv run pytest
 - FP32/FP16 动态 ONNX 结构及多尺寸运行
 - 固定 FHD 默认尺寸、输入/输出固定 shape 及固定图运行校验
 - `--sim` 对 AA/残差图的节点缩减、尺寸模式与简化前后语义对比
+- pth 到 mpv GLSL 的参数映射、FP16 舍入、pass 调度与覆盖保护
 - 本机无 CUDA 时的明确跳过行为
 - 蒸馏学生可训练、梯度有限、checkpoint 往返与全数据集覆盖
 - LF 与源码独立性检查

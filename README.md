@@ -39,6 +39,8 @@ uv run ngu-pytorch checkpoint `
 
 本工程生成的 checkpoint 仅包含可通过 `weights_only=True` 安全加载的张量和普通元数据；加载器不会反序列化任意 `nn.Module` 对象。
 
+pth 导出 mpv `gpu-next` shader 的方法见 [mpv GLSL 指南](docs/mpv.md)。
+
 ## pth 转 ONNX
 
 默认导出动态 batch/height/width 图，可输出 FP32、PyTorch 原生 FP16 或同时导出两者：

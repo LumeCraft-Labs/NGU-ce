@@ -1,4 +1,4 @@
-"""为 NGU ONNX 转换提供带元数据的安全 PTH checkpoint。"""
+"""为 NGU ONNX 转换提供带元数据的安全 pth checkpoint。"""
 from __future__ import annotations
 
 import pickle

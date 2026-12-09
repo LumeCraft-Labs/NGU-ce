@@ -12,6 +12,7 @@ dist/
 weights/
 outputs/
 artifacts/
+mpv-shader/
 
 *.pth
 *.pt

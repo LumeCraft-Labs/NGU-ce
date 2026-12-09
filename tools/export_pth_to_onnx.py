@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""将 NGU 项目 PTH checkpoint 导出为动态或固定尺寸的 FP32/FP16 ONNX。"""
+"""将项目 pth checkpoint 导出为动态或固定尺寸的 FP32/FP16 ONNX。"""
 from __future__ import annotations
 
 import argparse
