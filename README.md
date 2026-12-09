@@ -105,8 +105,17 @@ uv run pytest
 - 本机无 CUDA 时的明确跳过行为
 - LF 与源码独立性检查
 
-本机不执行 CUDA 对拍。请按照
-[`handoff/CUDA.md`](handoff/CUDA.md) 在另一台 CUDA 机器上继续验证。
+在 CUDA 机器上完成 72 个模型的 FP32/FP16 复验时，可运行：
+
+```powershell
+uv run --no-sync python tests/verify_cuda.py `
+  --weights-root weights/fp32 `
+  --quality all `
+  --precision both `
+  --require-cuda
+```
+
+默认报告写入 `artifacts/cuda-report.json`。使用 `--quality` 可仅验证单个质量档。
 
 ## 范围与对齐约定
 

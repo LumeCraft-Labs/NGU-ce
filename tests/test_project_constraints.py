@@ -45,7 +45,6 @@ def test_user_docs_and_python_docstrings_are_chinese() -> None:
     for path in (
         ROOT / "README.md",
         ROOT / "用户手册.md",
-        ROOT / "handoff" / "CUDA.md",
     ):
         assert len(chinese.findall(path.read_text(encoding="utf-8"))) >= 100, path
     for directory in ("src", "tools"):

@@ -5,7 +5,6 @@ include README.md
 include pyproject.toml
 include uv.lock
 include 用户手册.md
-recursive-include handoff *.md
 recursive-include models *.json
 recursive-include tests *.json *.py
 recursive-include tools *.py

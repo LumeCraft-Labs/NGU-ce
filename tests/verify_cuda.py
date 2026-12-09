@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""供交接机器执行的 NGU CPU 参考值与 CUDA FP32/FP16 对拍。"""
+"""NGU CPU 参考值与 CUDA FP32/FP16 对拍。"""
 from __future__ import annotations
 
 import argparse
@@ -28,6 +28,12 @@ def configure_utf8_stdio() -> None:
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:
             reconfigure(encoding="utf-8", errors="strict")
+
+
+def configure_full_fp32_precision() -> None:
+    torch.backends.cudnn.allow_tf32 = False
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.set_float32_matmul_precision("highest")
 
 
 def source_tensor(batch: int, height: int, width: int) -> torch.Tensor:
@@ -65,6 +71,11 @@ def environment() -> dict[str, Any]:
         "torch_cuda": str(torch.version.cuda),
         "cuda_available": bool(torch.cuda.is_available()),
         "cuda_device_count": torch.cuda.device_count(),
+        "cudnn_allow_tf32": bool(torch.backends.cudnn.allow_tf32),
+        "cuda_matmul_allow_tf32": bool(
+            torch.backends.cuda.matmul.allow_tf32
+        ),
+        "float32_matmul_precision": torch.get_float32_matmul_precision(),
     }
 
 
@@ -110,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--report",
         type=Path,
-        default=Path("handoff/artifacts/cuda-report.json"),
+        default=Path("artifacts/cuda-report.json"),
         help="CUDA 验证报告输出路径",
     )
     parser.add_argument("--batch", type=int, default=1, help="测试 batch")
@@ -134,6 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         help="CUDA 不可用时返回失败状态码",
     )
     args = parser.parse_args(argv)
+    configure_full_fp32_precision()
     metadata = environment()
     report: dict[str, Any] = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),

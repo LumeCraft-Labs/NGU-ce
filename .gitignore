@@ -12,7 +12,6 @@ dist/
 weights/
 outputs/
 artifacts/
-handoff/artifacts/
 
 *.pth
 *.pt

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 
@@ -10,16 +11,38 @@ import torch
 
 
 ROOT = Path(__file__).resolve().parents[1]
+VERIFY_CUDA = runpy.run_path(ROOT / "tests" / "verify_cuda.py")
 
 
-def test_cuda_handoff_document_covers_all_required_steps() -> None:
-    handoff = (ROOT / "handoff" / "CUDA.md").read_text(encoding="utf-8")
-    assert "verify_cuda.py" in handoff
-    assert "全部 72" in handoff
-    assert "--quality" in handoff
-    assert "--quality all" in handoff
-    assert "skipped_no_cuda" in handoff
-    assert "--require-cuda" in handoff
+def test_cuda_documentation_covers_verifier() -> None:
+    documentation = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in (ROOT / "README.md", ROOT / "用户手册.md")
+    )
+    assert "tests/verify_cuda.py" in documentation
+    assert "--quality" in documentation
+    assert "--precision both" in documentation
+    assert "--require-cuda" in documentation
+
+
+def test_cuda_verifier_forces_full_fp32_precision() -> None:
+    previous_cudnn_tf32 = torch.backends.cudnn.allow_tf32
+    previous_matmul_tf32 = torch.backends.cuda.matmul.allow_tf32
+    previous_matmul_precision = torch.get_float32_matmul_precision()
+    try:
+        torch.backends.cudnn.allow_tf32 = True
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.set_float32_matmul_precision("medium")
+
+        VERIFY_CUDA["configure_full_fp32_precision"]()
+
+        assert torch.backends.cudnn.allow_tf32 is False
+        assert torch.backends.cuda.matmul.allow_tf32 is False
+        assert torch.get_float32_matmul_precision() == "highest"
+    finally:
+        torch.backends.cudnn.allow_tf32 = previous_cudnn_tf32
+        torch.backends.cuda.matmul.allow_tf32 = previous_matmul_tf32
+        torch.set_float32_matmul_precision(previous_matmul_precision)
 
 
 @pytest.mark.skipif(torch.cuda.is_available(), reason="此测试需要在无 CUDA 的参考机器运行")
@@ -28,7 +51,7 @@ def test_cuda_verifier_reports_an_explicit_skip(tmp_path: Path) -> None:
     result = subprocess.run(
         [
             sys.executable,
-            str(ROOT / "tools" / "verify_cuda.py"),
+            str(ROOT / "tests" / "verify_cuda.py"),
             "--report",
             str(report),
         ],
@@ -71,7 +94,7 @@ def test_cuda_verifier_can_select_one_quality(
     result = subprocess.run(
         [
             sys.executable,
-            str(ROOT / "tools" / "verify_cuda.py"),
+            str(ROOT / "tests" / "verify_cuda.py"),
             "--quality",
             quality,
             "--report",
