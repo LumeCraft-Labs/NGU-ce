@@ -18,6 +18,7 @@ dependencies = [
 [project.optional-dependencies]
 train = [
     "pillow>=11",
+    "torchvision>=0.20",
 ]
 
 [project.scripts]

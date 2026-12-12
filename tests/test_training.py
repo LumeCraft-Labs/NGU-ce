@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import runpy
 
+import pytest
 import torch
 
 from ngu_pytorch.catalog import select_model
@@ -104,8 +105,26 @@ def test_distillation_defaults_to_every_image() -> None:
     assert args.max_images == 0
 
 
-def test_distillation_steps_cover_every_selected_image() -> None:
+@pytest.mark.parametrize(
+    ("requested_steps", "image_count", "batch_size", "expected"),
+    (
+        (100, 37, 8, 100),
+        (300, 37, 16, 300),
+        (2, 7, 2, 4),
+        (3, 5, 2, 3),
+        (1, 1, 8, 1),
+    ),
+)
+def test_distillation_steps_cover_every_selected_image(
+    requested_steps: int,
+    image_count: int,
+    batch_size: int,
+    expected: int,
+) -> None:
     resolve_training_steps = DISTILL["resolve_training_steps"]
 
-    assert resolve_training_steps(100, 2500, 8) == 313
-    assert resolve_training_steps(300, 2500, 16) == 300
+    assert resolve_training_steps(
+        requested_steps,
+        image_count,
+        batch_size,
+    ) == expected

@@ -1,0 +1,60 @@
+[model]
+mode = "sharp"
+quality = "very_high"
+option = 0
+seed = 2026
+init_gain = 1.0
+
+[data]
+source_crop_size = 400
+gt_size = 128
+batch_size = 16
+num_workers = 4
+hflip = true
+
+[training]
+device = "cuda"
+total_steps = 10000
+smoke_steps = 300
+evaluation_every = 1000
+smoke_evaluation_every = 50
+save_every = 2000
+smoke_save_every = 100
+learning_rate = 0.00002
+weight_decay = 0.0
+betas = [0.9, 0.99]
+milestones = [8000]
+scheduler_gamma = 0.5
+gradient_clip = 1.0
+ema_decay = 0.999
+
+[loss]
+l1_weight = 1.0
+gradient_weight = 0.05
+
+[degradation]
+scale = 2
+source_crop_size = 400
+gt_size = 128
+clean_prob = 0.25
+preserve_dc = true
+resize_prob = [0.2, 0.7, 0.1]
+resize_range = [0.7, 1.3]
+gaussian_noise_prob = 0.3
+noise_range = [1.0, 5.0]
+poisson_scale_range = [0.05, 0.3]
+jpeg_range = [80.0, 95.0]
+blur_kernel_size = 13
+blur_sigma = [0.2, 1.5]
+sinc_prob = 0.05
+second_blur_prob = 0.15
+resize_prob2 = [0.3, 0.4, 0.3]
+resize_range2 = [0.75, 1.2]
+gaussian_noise_prob2 = 0.2
+noise_range2 = [1.0, 4.0]
+poisson_scale_range2 = [0.05, 0.2]
+jpeg_range2 = [85.0, 95.0]
+blur_kernel_size2 = 9
+blur_sigma2 = [0.2, 0.8]
+sinc_prob2 = 0.05
+final_sinc_prob = 0.1

@@ -39,7 +39,8 @@ uv run ngu-pytorch checkpoint `
 
 本工程生成的 checkpoint 仅包含可通过 `weights_only=True` 安全加载的张量和普通元数据；加载器不会反序列化任意 `nn.Module` 对象。
 
-pth 导出 mpv `gpu-next` shader 的方法见 [mpv GLSL 指南](docs/mpv.md)。
+pth 导出 mpv `gpu-next` shader 的方法见 [mpv GLSL 指南](docs/mpv.md)。  
+从零训练新模型的两阶段训练见 [训练指南](docs/training_from_scratch.md)。
 
 ## pth 转 ONNX
 
