@@ -23,6 +23,7 @@ from torch.utils.data import DataLoader
 
 from ngu_pytorch.checkpoint import save_checkpoint
 from ngu_pytorch.degradation import DegradationConfig, degrade_batch
+from ngu_pytorch.ops import baseline_2x
 from ngu_pytorch.training import create_trainable_model
 from ngu_pytorch.training_data import (
     LumaTrainingDataset,
@@ -36,8 +37,14 @@ from ngu_pytorch.training_runtime import (
     ModelEMA,
     VGGLumaPerceptualLoss,
     gradient_l1,
+    is_better_checkpoint,
+    laplacian_l1,
     load_training_state,
+    residual_correlation_loss,
     save_training_state,
+    sharpen_selection_score,
+    step_response_metrics,
+    synthetic_step_losses,
     validation_metrics,
 )
 
@@ -277,12 +284,7 @@ def evaluate_ema(
     sample_dir: Path,
 ) -> dict[str, float]:
     ema.model.eval()
-    totals = {
-        "l1": 0.0,
-        "gradient_l1": 0.0,
-        "psnr": 0.0,
-        "ssim": 0.0,
-    }
+    totals: dict[str, float] = {}
     with torch.inference_mode():
         for index in range(len(validation)):
             gt, lq, name = validation[index]
@@ -296,18 +298,21 @@ def evaluate_ema(
                 )
             if not bool(torch.isfinite(prediction).all()):
                 raise RuntimeError(f"验证输出包含非有限值：{name}")
-            metrics = validation_metrics(prediction, gt)
-            for key in totals:
-                totals[key] += metrics[key]
+            baseline = baseline_2x(lq)
+            metrics = validation_metrics(prediction, gt, baseline)
+            for key, value in metrics.items():
+                totals[key] = totals.get(key, 0.0) + value
             if index < 3:
                 save_luma_png(
                     prediction[0],
                     sample_dir / f"{index:02d}_{Path(name).stem}_prediction.png",
                 )
-    return {
+    metrics = {
         key: value / len(validation)
         for key, value in totals.items()
     }
+    metrics.update(step_response_metrics(ema.model))
+    return metrics
 
 
 def rng_payload() -> dict[str, Any]:
@@ -589,15 +594,25 @@ def train_stage(
 
     sample_dir = sample_dir.expanduser().resolve()
     initial_metrics = evaluate_ema(ema, validation, device, sample_dir)
+    selection = dict(config.raw.get("selection", {"mode": "l1"}))
+    reset_best = bool(config.training.get("reset_best", False))
     if resumed_state is not None:
-        best_metrics = dict(resumed_state.get("best_metrics", initial_metrics))
-        best_ema_state = resumed_state.get("best_ema", ema.state_dict())
-        loss_history = list(resumed_state.get("loss_history", ()))
-        metric_history = list(resumed_state.get("metric_history", ()))
-        sample_count = int(resumed_state.get("training_sample_count", 0))
-        initial_metrics = dict(
-            resumed_state.get("initial_metrics", initial_metrics)
-        )
+        if reset_best and resume is None:
+            best_metrics = initial_metrics
+            best_ema_state = ema.state_dict()
+            loss_history = []
+            metric_history = []
+            sample_count = 0
+            used_indices.clear()
+        else:
+            best_metrics = dict(resumed_state.get("best_metrics", initial_metrics))
+            best_ema_state = resumed_state.get("best_ema", ema.state_dict())
+            loss_history = list(resumed_state.get("loss_history", ()))
+            metric_history = list(resumed_state.get("metric_history", ()))
+            sample_count = int(resumed_state.get("training_sample_count", 0))
+            initial_metrics = dict(
+                resumed_state.get("initial_metrics", initial_metrics)
+            )
     else:
         best_metrics = initial_metrics
         best_ema_state = ema.state_dict()
@@ -624,8 +639,15 @@ def train_stage(
         model.train()
         optimizer.zero_grad(set_to_none=True)
         prediction = model(lq)
-        l1 = F.l1_loss(prediction, gt)
-        edge = gradient_l1(prediction, gt)
+        sharpen_target_scale = float(
+            config.loss.get("sharpen_target_scale", 1.0)
+        )
+        baseline = baseline_2x(lq)
+        target = baseline + sharpen_target_scale * (gt - baseline)
+        target_residual = target - baseline
+        prediction_residual = prediction - baseline
+        l1 = F.l1_loss(prediction, target)
+        edge = gradient_l1(prediction, target)
         total = (
             float(config.loss["l1_weight"]) * l1
             + float(config.loss["gradient_weight"]) * edge
@@ -634,6 +656,57 @@ def train_stage(
             "l1": float(l1.detach().cpu()),
             "gradient_l1": float(edge.detach().cpu()),
         }
+        residual_weight = float(config.loss.get("residual_weight", 0.0))
+        residual_correlation_weight = float(
+            config.loss.get("residual_correlation_weight", 0.0)
+        )
+        laplacian_weight = float(config.loss.get("laplacian_weight", 0.0))
+        if residual_weight:
+            residual = F.l1_loss(prediction_residual, target_residual)
+            total = total + residual_weight * residual
+            metrics["residual_l1"] = float(residual.detach().cpu())
+        if residual_correlation_weight:
+            correlation = residual_correlation_loss(
+                prediction_residual,
+                target_residual,
+            )
+            total = total + residual_correlation_weight * correlation
+            metrics["residual_correlation_loss"] = float(
+                correlation.detach().cpu()
+            )
+        if laplacian_weight:
+            laplacian = laplacian_l1(prediction, target)
+            total = total + laplacian_weight * laplacian
+            metrics["laplacian_l1"] = float(laplacian.detach().cpu())
+        step_weights = {
+            "synthetic_step_l1": float(
+                config.loss.get("synthetic_step_weight", 0.0)
+            ),
+            "synthetic_step_slope": float(
+                config.loss.get("synthetic_step_slope_weight", 0.0)
+            ),
+            "synthetic_step_ringing": float(
+                config.loss.get("synthetic_step_ringing_weight", 0.0)
+            ),
+        }
+        if any(step_weights.values()):
+            step_losses = synthetic_step_losses(
+                model,
+                target_slope=float(
+                    config.loss.get("synthetic_step_target_slope", 0.84)
+                ),
+                minimum=float(
+                    config.loss.get("synthetic_step_minimum", 0.05)
+                ),
+                maximum=float(
+                    config.loss.get("synthetic_step_maximum", 0.95)
+                ),
+            )
+            for name, weight in step_weights.items():
+                if weight:
+                    value = step_losses[name]
+                    total = total + weight * value
+                    metrics[name] = float(value.detach().cpu())
         if config.stage == 2:
             if discriminator is None or discriminator_optimizer is None or perceptual is None:
                 raise RuntimeError("Stage 2 训练组件未初始化")
@@ -706,6 +779,11 @@ def train_stage(
                 device,
                 sample_dir,
             )
+            if selection.get("mode") == "sharpen_score":
+                current_metrics["selection_score"] = sharpen_selection_score(
+                    current_metrics,
+                    selection,
+                )
             metric_record = {"step": step, **current_metrics}
             metric_history.append(metric_record)
             print(
@@ -718,14 +796,14 @@ def train_stage(
                 ),
                 flush=True,
             )
-            if current_metrics["l1"] < best_metrics["l1"]:
+            if is_better_checkpoint(current_metrics, best_metrics, selection):
                 best_metrics = current_metrics
                 best_ema_state = ema.state_dict()
                 print(
                     json.dumps(
                         {
                             "step": step,
-                            "new_best_validation_l1": best_metrics["l1"],
+                            "new_best_selection": best_metrics["l1"],
                         },
                         ensure_ascii=False,
                     ),
@@ -756,6 +834,7 @@ def train_stage(
                 "initial_metrics": initial_metrics,
                 "best_metrics": best_metrics,
                 "best_ema": best_ema_state,
+                "selection": selection,
                 "loss_history": loss_history,
                 "metric_history": metric_history,
                 "data_generator_state": data_generator.get_state(),
@@ -815,6 +894,7 @@ def train_stage(
             "source_crop_size": int(config.data["source_crop_size"]),
             "gt_size": int(config.data["gt_size"]),
             "device": str(device),
+            "selection": selection,
             "learning_rate": float(
                 optimizer.param_groups[0]["lr"]
             ),
@@ -829,6 +909,7 @@ def train_stage(
         "metrics": {
             "initial_validation": initial_metrics,
             "best_validation": best_metrics,
+            "selection": selection,
             "history": metric_history,
             "loss_history": loss_history,
         },

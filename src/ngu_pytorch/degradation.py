@@ -524,6 +524,16 @@ def degrade_batch(
         align_corners=False,
         antialias=True,
     )
+    if config.clean_prob >= 1.0:
+        quantized = (
+            clean_lq * 255.0
+        ).round().clamp(0.0, 255.0) / 255.0
+        return paired_random_crop(
+            gt,
+            quantized,
+            gt_size=config.gt_size,
+            scale=config.scale,
+        )
     image = random_blur(
         gt,
         kernel_size=config.blur_kernel_size,

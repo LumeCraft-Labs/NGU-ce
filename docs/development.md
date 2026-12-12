@@ -48,6 +48,7 @@ uv run pytest
 - 本机无 CUDA 时的明确跳过行为
 - 蒸馏学生可训练、梯度有限、checkpoint 往返与全数据集覆盖
 - 从零训练 Stage 1/2、退化、EMA、resume、任意数据集完整覆盖与无教师来源
+- Sharpen fine-tune 的 residual、Laplacian、edge slope 与 ringing 约束
 - LF 与源码独立性检查
 
 在 CUDA 机器上完成全部 72 个模型的 FP32/FP16 复验：

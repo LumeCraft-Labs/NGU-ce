@@ -1,0 +1,82 @@
+[model]
+mode = "sharp"
+quality = "very_high"
+option = 0
+seed = 2026
+init_gain = 1.0
+
+[data]
+source_crop_size = 400
+gt_size = 128
+batch_size = 16
+num_workers = 4
+hflip = true
+
+[training]
+device = "cuda"
+total_steps = 18500
+smoke_steps = 10300
+evaluation_every = 200
+smoke_evaluation_every = 25
+save_every = 500
+smoke_save_every = 100
+learning_rate = 0.0003
+weight_decay = 0.0
+betas = [0.9, 0.99]
+milestones = [12000]
+scheduler_gamma = 0.5
+gradient_clip = 1.0
+ema_decay = 0.98
+reset_best = true
+
+[loss]
+l1_weight = 0.35
+gradient_weight = 0.35
+residual_weight = 1.0
+residual_correlation_weight = 0.5
+laplacian_weight = 0.35
+sharpen_target_scale = 1.35
+synthetic_step_weight = 0.5
+synthetic_step_slope_weight = 10.0
+synthetic_step_ringing_weight = 5.0
+synthetic_step_target_slope = 0.84
+synthetic_step_minimum = 0.05
+synthetic_step_maximum = 0.95
+
+[selection]
+mode = "sharpen_score"
+l1_weight = 1.0
+target_residual_correlation = 0.75
+target_residual_ratio = 1.0
+target_edge_slope = 0.82
+correlation_weight = 0.03
+residual_ratio_weight = 0.03
+edge_slope_weight = 0.04
+overshoot_weight = 0.04
+
+[degradation]
+scale = 2
+source_crop_size = 400
+gt_size = 128
+clean_prob = 1.0
+preserve_dc = true
+resize_prob = [0.0, 0.0, 1.0]
+resize_range = [1.0, 1.0]
+gaussian_noise_prob = 0.0
+noise_range = [0.0, 0.0]
+poisson_scale_range = [0.1, 0.1]
+jpeg_range = [100.0, 100.0]
+blur_kernel_size = 13
+blur_sigma = [0.2, 0.2]
+sinc_prob = 0.0
+second_blur_prob = 0.0
+resize_prob2 = [0.0, 0.0, 1.0]
+resize_range2 = [1.0, 1.0]
+gaussian_noise_prob2 = 0.0
+noise_range2 = [0.0, 0.0]
+poisson_scale_range2 = [0.1, 0.1]
+jpeg_range2 = [100.0, 100.0]
+blur_kernel_size2 = 9
+blur_sigma2 = [0.2, 0.2]
+sinc_prob2 = 0.0
+final_sinc_prob = 0.0

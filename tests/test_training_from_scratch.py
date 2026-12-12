@@ -17,6 +17,13 @@ from ngu_pytorch.degradation import DegradationConfig, degrade_batch
 from ngu_pytorch.training import create_trainable_model
 from ngu_pytorch.training_runtime import (
     LumaPatchDiscriminator,
+    is_better_checkpoint,
+    laplacian_l1,
+    residual_correlation_loss,
+    sharpen_selection_score,
+    synthetic_step_losses,
+    step_response_metrics,
+    validation_metrics,
     load_training_state,
 )
 
@@ -200,6 +207,60 @@ def test_clean_degradation_preserves_bicubic_target_and_dc() -> None:
     torch.testing.assert_close(lq, expected, rtol=0, atol=0)
 
 
+def test_sharpen_losses_reward_correct_residual_direction() -> None:
+    target = torch.tensor([[[[0.0, 1.0], [0.0, 1.0]]]])
+    correct = target.clone()
+    wrong = -target
+
+    assert torch.isclose(
+        residual_correlation_loss(correct, target),
+        torch.tensor(0.0),
+        atol=1e-6,
+    )
+    assert residual_correlation_loss(wrong, target) > 1.9
+    assert laplacian_l1(correct, target) == 0
+
+
+def test_sharpen_validation_and_selection_score() -> None:
+    baseline = torch.zeros(1, 1, 8, 8)
+    target = torch.zeros_like(baseline)
+    target[..., 4:] = 1.0
+    sharp = baseline.clone()
+    sharp[..., 4:] = 1.02
+    smooth = baseline.clone()
+    smooth[..., 4:] = 0.6
+    selection = {
+        "mode": "sharpen_score",
+        "l1_weight": 1.0,
+        "target_residual_correlation": 0.75,
+        "target_residual_ratio": 1.0,
+        "target_edge_slope": 0.82,
+        "correlation_weight": 0.03,
+        "residual_ratio_weight": 0.03,
+        "edge_slope_weight": 0.04,
+        "overshoot_weight": 0.04,
+    }
+    sharp_metrics = validation_metrics(sharp, target, baseline)
+    smooth_metrics = validation_metrics(smooth, target, baseline)
+    sharp_metrics.update(
+        {"edge_slope": 0.9, "overshoot": 0.02, "undershoot": 0.0}
+    )
+    smooth_metrics.update(
+        {"edge_slope": 0.4, "overshoot": 0.0, "undershoot": 0.0}
+    )
+
+    assert sharp_metrics["residual_corr"] > 0.99
+    assert sharp_metrics["residual_ratio"] > smooth_metrics["residual_ratio"]
+    assert (
+        sharpen_selection_score(sharp_metrics, selection)
+        < sharpen_selection_score(smooth_metrics, selection)
+    )
+    assert is_better_checkpoint(sharp_metrics, smooth_metrics, selection)
+    assert step_response_metrics(torch.nn.Identity())["edge_slope"] >= 0
+    step_losses = synthetic_step_losses(torch.nn.Identity())
+    assert all(torch.isfinite(value) for value in step_losses.values())
+
+
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="需要 CUDA")
 def test_noninteger_cuda_resize_stays_finite() -> None:
     random.seed(2026)
@@ -238,6 +299,10 @@ def test_from_scratch_configs_match_two_stage_scope() -> None:
         ROOT / "configs" / "train_from_scratch_stage2.toml",
         2,
     )
+    sharpen = TRAIN["load_stage_config"](
+        ROOT / "configs" / "train_sharpen_finetune.toml",
+        1,
+    )
 
     assert stage1.training["total_steps"] == 10000
     assert stage2.training["total_steps"] == 8000
@@ -256,6 +321,14 @@ def test_from_scratch_configs_match_two_stage_scope() -> None:
     assert stage1.model["mode"] == stage2.model["mode"] == "sharp"
     assert stage1.model["quality"] == stage2.model["quality"] == "very_high"
     assert stage1.model["option"] == stage2.model["option"] == 0
+    assert sharpen.training["reset_best"] is True
+    assert sharpen.training["smoke_steps"] == 10300
+    assert sharpen.training["total_steps"] == 18500
+    assert sharpen.degradation.clean_prob == 1.0
+    assert sharpen.loss["sharpen_target_scale"] > 1.0
+    assert sharpen.loss["synthetic_step_slope_weight"] > 0
+    assert sharpen.loss["synthetic_step_ringing_weight"] > 0
+    assert sharpen.raw["selection"]["mode"] == "sharpen_score"
 
 
 @pytest.mark.parametrize("image_count", (1, 3, 5, 7, 37))

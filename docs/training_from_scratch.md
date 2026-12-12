@@ -89,6 +89,34 @@ Stage 2 同理可先训练到 5000。
 正式配置保留 10K Stage 1 和 8K Stage 2 默认步数；
 需要真正长训时去掉 `--smoke`。可用 `--stage1-steps`、 `--stage2-steps` 覆盖步数。
 
+## Sharpen fine-tune
+
+独立 sharpen profile 不替换现有 Stage 1/Stage 2 配置。  
+它从 Stage 1 state 中保存的 `best_ema` 出发，使用 100% clean bicubic pair，并显式训练：
+
+- `GT - baseline` residual 方向与强度；
+- residual correlation；
+- Laplacian/high-frequency；
+- 合成硬阶跃的 edge slope；
+- 过冲与下冲约束。
+
+```powershell
+uv run --no-sync python tools/train_from_scratch.py `
+  --stage 1 `
+  --stage1-config configs/train_sharpen_finetune.toml `
+  --initialize-stage1-from outputs/NGU_ce_Sharp_vhigh_x2_from_scratch_stage1.training.pth `
+  --stage1-steps 18500 `
+  --dataset C:\path\to\ModernAnimation1080_v3\HR_png `
+  --validation-hr C:\path\to\ModernAnimation1080_v3\valHR `
+  --validation-lr C:\path\to\ModernAnimation1080_v3\valLRbicx2 `
+  --output-prefix outputs/NGU_ce_Sharp_vhigh_x2_from_scratch_sharpen `
+  --report-dir artifacts/sharpen_finetune
+```
+
+步数是训练器的绝对 step；
+默认 Stage 1 state 为 10000 step，因此上例新增 8500 step sharpen fine-tune。
+选点不只依赖 L1，而使用 `sharpness_score`，同时报告 residual correlation、residual/oracle RMS 比、gradient ratio、Laplacian RMS、edge slope、overshoot 和 undershoot。
+
 ## 断点续训
 
 续训同一阶段：
