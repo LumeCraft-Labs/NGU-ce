@@ -53,6 +53,7 @@ def test_user_docs_and_python_docstrings_are_chinese() -> None:
         ROOT / "docs" / "development.md",
         ROOT / "docs" / "mpv.md",
         ROOT / "docs" / "training_from_scratch.md",
+        ROOT / "docs" / "network.md",
     ):
         assert chinese.search(path.read_text(encoding="utf-8")), path
     for directory in ("src", "tools"):

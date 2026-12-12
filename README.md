@@ -84,7 +84,8 @@ uv run python tools/export_pth_to_onnx.py `
 
 传入 `--sim` 会使用 onnxsim 简化图。
 
-完整的准备、单模型导出、批量导出及常见问题见 [用户手册](用户手册.md)。
+完整的准备、单模型导出、批量导出及常见问题见 [用户手册](用户手册.md)。  
+模型的输入、结构、模式、质量档与权重来源见 [网络说明](docs/network.md)。
 
 输入/输出 shape、dtype 和动态轴约定见 [ONNX 模型约定](docs/onnx.md)。  
 PyTorch API 、验证步骤、CUDA 复验、范围与约定见 [开发与参考](docs/development.md)。
