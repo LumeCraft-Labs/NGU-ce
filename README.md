@@ -1,10 +1,12 @@
 # NGU-ce PyTorch
 
-这是 madVR NGU 2× 单通道 luma 的社区 PyTorch 实现。
+> 该项目基于原始项目 [vs-NGU](https://github.com/gdd00/vs-NGU) 二次研究而来
+
+madVR NGU 2× 单通道 luma 的社区 PyTorch 实现。
 
 工程本身不包含 NGU 权重。请从本地的 madVR 0.92.17 `madVR64.ax` 中提取 FP32 参考权重：
 
-```powershell
+```powershell 7
 ### powershell
 uv sync
 uv run python tools/extract_fp32_weights.py C:\path\to\madVR64.ax
@@ -53,39 +55,12 @@ uv run python tools/export_pth_to_onnx.py `
   --sim
 ```
 
-如需固定输入尺寸，增加 `--fixed`。H/W 不指定时固定为 FHD：
-
-```powershell
-uv run python tools/export_pth_to_onnx.py `
-  outputs/NGU_ce_Sharp_opt14_vhigh_x2.pth `
-  --precision fp16 `
-  --fixed
-```
-
-以上命令固定输入为 `1x1x1080x1920`，输出为 `1x1x2160x3840`。也可覆盖为其他固定尺寸：
-
-```powershell
-uv run python tools/export_pth_to_onnx.py `
-  outputs/NGU_ce_Sharp_opt14_vhigh_x2.pth `
-  --precision fp16 `
-  --fixed `
-  --batch 1 `
-  --height 720 `
-  --width 1280
-```
-
-固定图没有动态轴，只接受导出时指定的 batch、height、width；若要支持任意尺寸，请使用默认动态模式。  
-若要同时保留两种图，需通过 `--output` 使用不同前缀。
-
-输出文件为：
-
-- `outputs/NGU_ce_Sharp_opt14_vhigh_x2_fp32_op18.onnx`
-- `outputs/NGU_ce_Sharp_opt14_vhigh_x2_fp16_op18.onnx`
-
-传入 `--sim` 会使用 onnxsim 简化图。
+输出文件为：  
+`outputs/NGU_ce_Sharp_opt14_vhigh_x2_fp32_op18.onnx`  
+`outputs/NGU_ce_Sharp_opt14_vhigh_x2_fp16_op18.onnx`  
 
 完整的准备、单模型导出、批量导出及常见问题见 [用户手册](用户手册.md)。  
-模型的输入、结构、模式、质量档与权重来源见 [网络说明](docs/network.md)。
+模型的输入、结构、模式、质量档与权重来源见 [模型网络说明](docs/network.md)。
 
 输入/输出 shape、dtype 和动态轴约定见 [ONNX 模型约定](docs/onnx.md)。  
 PyTorch API 、验证步骤、CUDA 复验、范围与约定见 [开发与参考](docs/development.md)。
