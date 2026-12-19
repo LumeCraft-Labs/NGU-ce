@@ -29,7 +29,7 @@ uv run ngu-pytorch checkpoint `
 uv run ngu-pytorch inspect outputs/NGU_ce_Sharp_opt0_vhigh_x2.pth
 ```
 
-模型选择参数为 `--mode`、`--quality` 和 `--option`。例如：
+模型选择参数为 `--mode`、 `--quality` 和 `--option`。例如：
 
 ```powershell
 uv run ngu-pytorch checkpoint `
@@ -38,8 +38,6 @@ uv run ngu-pytorch checkpoint `
   --quality very_high `
   --option 14
 ```
-
-本工程生成的 checkpoint 仅包含可通过 `weights_only=True` 安全加载的张量和普通元数据；加载器不会反序列化任意 `nn.Module` 对象。
 
 pth 导出 mpv `gpu-next` shader 的方法见 [mpv GLSL 指南](docs/mpv.md)。  
 pth 导出 MagpieFX v4 effect 的方法见 [MagpieFX 指南](docs/magpie.md)。  
@@ -63,6 +61,6 @@ uv run python tools/export_pth_to_onnx.py `
 完整的准备、单模型导出、批量导出及常见问题见 [用户手册](用户手册.md)。  
 模型的输入、结构、模式、质量档与权重来源见 [模型网络说明](docs/network.md)。
 
-输入/输出 shape、dtype 和动态轴约定见 [ONNX 模型约定](docs/onnx.md)。  
+输入/输出 shape、dtype、动态轴约定和图片推理示例见 [ONNX 模型约定](docs/onnx.md)。  
 PyTorch API 、验证步骤、CUDA 复验、范围与约定见 [开发与参考](docs/development.md)。
 

@@ -20,6 +20,18 @@ train = [
     "pillow>=11",
     "torchvision>=0.20",
 ]
+infer = [
+    "onnxruntime>=1.23",
+    "pillow>=11",
+]
+infer-dml = [
+    "onnxruntime-directml>=1.23 ; sys_platform == 'win32'",
+    "pillow>=11",
+]
+infer-cuda = [
+    "onnxruntime-gpu>=1.23 ; sys_platform == 'linux' or sys_platform == 'win32'",
+    "pillow>=11",
+]
 
 [project.scripts]
 ngu-pytorch = "ngu_pytorch.cli:main"
